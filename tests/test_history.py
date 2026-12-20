@@ -883,3 +883,18 @@ def test_history_trim_cli(tmp_path, subcommand, kept):
     with closing(sqlite3.connect(hist_file)) as con:
         rows = list(con.execute("SELECT source FROM history"))
     assert len(rows) == kept
+
+
+def test_reset_when_cwd_removed(hmmax2, tmp_path):
+    ip = get_ipython()
+    orig_cwd = os.getcwd()
+    removed_dir = tmp_path / "gone"
+    removed_dir.mkdir()
+    try:
+        os.chdir(removed_dir)
+        with HistoryManager(shell=ip, hist_file=tmp_path / "history.sqlite") as hm:
+            removed_dir.rmdir()
+            hm.reset(new_session=False)
+            assert hm.dir_hist == []
+    finally:
+        os.chdir(orig_cwd)
